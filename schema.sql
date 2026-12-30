@@ -1,0 +1,53 @@
+CREATE TABLE IF NOT EXISTS stores(
+ id INTEGER PRIMARY KEY, name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS users(
+ id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+ password TEXT NOT NULL, role TEXT NOT NULL, active INTEGER DEFAULT 1,
+ store_id INTEGER NOT NULL REFERENCES stores
+);
+CREATE UNIQUE INDEX IF NOT EXISTS owner_per_store ON users(store_id) WHERE role='admin';
+CREATE TABLE IF NOT EXISTS password_resets(
+ user_id INTEGER PRIMARY KEY REFERENCES users, digest TEXT NOT NULL,
+ expires BIGINT NOT NULL, issued BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions(
+ token TEXT PRIMARY KEY, user_id INTEGER REFERENCES users, expires BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS contacts(
+ store_id INTEGER NOT NULL REFERENCES stores,
+ id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, phone TEXT, email TEXT
+);
+CREATE TABLE IF NOT EXISTS products(
+ id INTEGER PRIMARY KEY, sku TEXT NOT NULL, barcode TEXT, name TEXT NOT NULL,
+ category TEXT NOT NULL, supplier INTEGER REFERENCES contacts, image TEXT,
+ cost BIGINT NOT NULL, price BIGINT NOT NULL, stock INTEGER NOT NULL CHECK(stock>=0),
+ minimum INTEGER NOT NULL, active INTEGER DEFAULT 1,
+ store_id INTEGER NOT NULL REFERENCES stores,
+ UNIQUE(store_id,sku), UNIQUE(store_id,barcode)
+);
+CREATE TABLE IF NOT EXISTS orders(
+ store_id INTEGER NOT NULL REFERENCES stores,
+ id INTEGER PRIMARY KEY, ref TEXT UNIQUE NOT NULL, employee INTEGER REFERENCES users,
+ customer INTEGER REFERENCES contacts, buyer TEXT NOT NULL, created TEXT NOT NULL,
+ subtotal BIGINT NOT NULL, discount BIGINT NOT NULL, tax_rate INTEGER NOT NULL,
+ tax BIGINT NOT NULL, total BIGINT NOT NULL, profit BIGINT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'Completed'
+);
+CREATE TABLE IF NOT EXISTS items(
+ id INTEGER PRIMARY KEY, sale INTEGER REFERENCES orders, product INTEGER REFERENCES products,
+ sku TEXT NOT NULL, name TEXT NOT NULL, qty INTEGER NOT NULL, price BIGINT NOT NULL, cost BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS movements(
+ id INTEGER PRIMARY KEY, product INTEGER REFERENCES products, actor INTEGER REFERENCES users,
+ change_qty INTEGER NOT NULL, balance INTEGER NOT NULL, reason TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS activity(
+ id INTEGER PRIMARY KEY, actor INTEGER REFERENCES users, event TEXT, detail TEXT, created TEXT
+);
+CREATE INDEX IF NOT EXISTS order_dates ON orders(created);
+CREATE INDEX IF NOT EXISTS item_sales ON items(sale);
+CREATE INDEX IF NOT EXISTS movement_product ON movements(product);
+CREATE INDEX IF NOT EXISTS orders_by_store ON orders(store_id,id);
+CREATE INDEX IF NOT EXISTS contacts_by_store ON contacts(store_id);
+CREATE INDEX IF NOT EXISTS staff_by_store ON users(store_id);
